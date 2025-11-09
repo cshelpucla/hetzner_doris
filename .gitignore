@@ -1,0 +1,49 @@
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+.terraform/
+.terraform.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# SSH keys
+id_rsa
+id_rsa.pub
+doris_worker_key
+doris_worker_key.pub
+*.pem
+
+# Kubernetes
+kubeconfig
+join-command.sh
+
+# API tokens and secrets
+api-token.txt
+*-token.txt
+*.secret
+
+# Logs
+*.log
+apply.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Backup files
+*.backup
+*.bak

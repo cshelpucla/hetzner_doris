@@ -1,0 +1,35 @@
+hcloud_token = "YOUR_HETZNER_API_TOKEN_HERE"
+
+# SSH Key Configuration
+ssh_public_key_path  = "./id_rsa.pub"
+ssh_private_key_path = "./id_rsa"
+
+# Location Configuration
+# Available: fsn1 (Falkenstein), nbg1 (Nuremberg), hel1 (Helsinki), ash (Ashburn), hil (Hillsboro)
+location = "nbg1"
+
+# Server Types
+# Master node: cpx31 (4 vCPU, 8 GB RAM)
+# Worker nodes: cpx41 (8 vCPU, 16 GB RAM) - recommended for Apache Doris
+master_server_type = "cpx31"
+worker_server_type = "cpx41"
+
+# Number of worker nodes (minimum 3 recommended for Doris with replication)
+worker_count = 3
+
+# Public access via Hetzner Load Balancer
+enable_load_balancer = true
+load_balancer_type   = "lb11"
+
+# Doris replica counts (override via TF_VAR_fe_replicas / TF_VAR_be_replicas or CLI vars)
+fe_replicas = 2
+be_replicas = 3
+
+# Doris Helm chart version
+doris_chart_version = "25.7.0"
+
+# Doris operator Helm chart version
+doris_operator_chart_version = "25.7.0"
+
+# Kubernetes version
+k8s_version = "1.28.0"

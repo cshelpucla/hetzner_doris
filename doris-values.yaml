@@ -1,0 +1,93 @@
+# Apache Doris Helm Chart Values aligned with Doris 2.0 deployment guidance
+# Source docs:
+#   - https://www.bookstack.cn/read/doris-2.0-en/6ab230033d4dc339.md
+#   - https://www.bookstack.cn/read/doris-2.0-en/b337d02fe8b028cf.md
+
+dorisCluster:
+  name: "hetzner-doris"
+  annotations:
+    hetzner.cloud/managed: "true"
+  enabledCn: false
+  enabledBroker: false
+  authSecret:
+    username: cm9vdA==          # base64("root")
+    password: ZG9yaXMxMjM=      # base64("doris123")
+
+feSpec:
+  replicas: 2                   # baseline HA footprint; scale via Helm for larger loads
+  electionNumber: 2             # allow two electable FEs so master is chosen immediately
+  image:
+    repository: apache/doris
+    tag: fe-2.1.7
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP             # port-forward or ingress for external access
+  nodeSelector:
+    doris.apache.org/role: compute
+  resource:
+    requests:
+      cpu: 2
+      memory: 4Gi
+    limits:
+      cpu: 4
+      memory: 8Gi
+  configMap:
+    fe.conf: |
+      http_port = 8030
+      rpc_port = 9020
+      query_port = 9030
+      edit_log_port = 9010
+      priority_networks = 10.42.0.0/16
+      enable_fqdn_mode = true
+      meta_dir = /opt/apache-doris/fe/doris-meta
+      log_dir = /opt/apache-doris/fe/log
+      default_replication_num = 3
+      sys_log_level = INFO
+  persistentVolumeClaim:
+    metaPersistentVolume:
+      storage: 20Gi
+      storageClassName: local-path
+    logsPersistentVolume:
+      storage: 20Gi
+      storageClassName: local-path
+
+beSpec:
+  replicas: 3                   # three BE pods deliver quorum replication by default
+  image:
+    repository: apache/doris
+    tag: be-2.1.7
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+  nodeSelector:
+    doris.apache.org/role: compute
+  resource:
+    requests:
+      cpu: 5
+      memory: 10Gi
+    limits:
+      cpu: 8
+      memory: 16Gi
+  configMap:
+    be.conf: |
+      priority_networks = 10.42.0.0/16
+      be_port = 9060
+      webserver_port = 8040
+      heartbeat_service_port = 9050
+      brpc_port = 8060
+      storage_root_path = /opt/apache-doris/be/storage
+      sys_log_level = INFO
+  persistentVolumeClaim:
+    dataPersistentVolume:
+      storage: 80Gi
+      storageClassName: local-path
+    logsPersistentVolume:
+      storage: 20Gi
+      storageClassName: local-path
+
+# Optional components remain disabled for lowest-cost Hetzner footprint
+cnSpec:
+  replicas: 0
+
+brokerSpec:
+  replicas: 0

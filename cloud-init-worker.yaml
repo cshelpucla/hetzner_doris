@@ -1,0 +1,49 @@
+#cloud-config
+package_update: true
+package_upgrade: false
+packages:
+  - curl
+users:
+  - name: cluster
+    ssh-authorized-keys:
+      - ${ssh_public_key}
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+write_files:
+  - path: /root/.ssh/id_rsa
+    content: |
+      ${ssh_private_key_content}
+    permissions: "0600"
+runcmd:
+  # Wait for the master node to be ready by trying to connect to it
+  - echo "Waiting for master node..."
+  - timeout 300 bash -c 'until curl -k https://10.0.1.10:6443 2>/dev/null; do echo "Waiting for master..."; sleep 5; done'
+  # Copy the token from the master node using SSH
+  - echo "Fetching K3s token from master..."
+  - chmod 600 /root/.ssh/id_rsa
+  - REMOTE_TOKEN=$(ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -i /root/.ssh/id_rsa cluster@10.0.1.10 "sudo cat /var/lib/rancher/k3s/server/node-token" 2>/dev/null)
+  # Install K3s worker and join to master
+  - |
+    if [ -n "$REMOTE_TOKEN" ]; then
+      echo "Token retrieved successfully, joining cluster..."
+      curl -sfL https://get.k3s.io | K3S_URL=https://10.0.1.10:6443 K3S_TOKEN=$REMOTE_TOKEN sh -
+      echo "Waiting for K3s agent to be ready..."
+      # Wait for k3s-agent service to be active
+      for i in {1..60}; do
+        if systemctl is-active --quiet k3s-agent; then
+          echo "K3s agent is active"
+          break
+        fi
+        sleep 5
+      done
+      # Wait for node to register
+      sleep 10
+      echo "K3s worker joined to cluster" > /root/k3s-status.txt
+      touch /root/.k3s-worker-ready
+      echo "Worker ready marker created"
+    else
+      echo "Failed to retrieve token from master" > /root/k3s-status.txt
+      echo "ERROR: Could not retrieve token" > /root/.k3s-worker-failed
+      exit 1
+    fi
+final_message: "K3s worker node is ready after $UPTIME seconds"
